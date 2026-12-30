@@ -73,7 +73,11 @@ Waiting time is measured in subsequent patient admissions, not minutes. In these
 
 ## 5. What I would do differently
 
-*Personal reflection to be added.*
+If I were to rebuild this project, my first priority would be getting more comfortable with the kernel data structures before implementing the system calls. I would draw out the mailbox and message relationships and trace how the pointers change during insertion, retrieval and deletion. That would help me reason about memory ownership and avoid losing track of allocated objects.
+
+I would also expand the memory-safety and concurrency tests, checking that unsuccessful operations leave data intact and that simultaneous operations behave consistently. Finally, I would repeat the simulation with different workloads and re-triage thresholds to better understand the trade-off between urgency, fairness and waiting time.
+
+Revisiting the project made me realize how connected these concepts are. The experience gives me a practical starting point for studying Linux kernel security and memory-safety issues in greater depth.
 
 ## 6. Technical skills
 
