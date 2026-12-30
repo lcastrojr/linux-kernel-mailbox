@@ -48,19 +48,19 @@ The other major challenges were coordinating the producer and consumer threads, 
 
 ## 4. Demonstration and validation
 
-I ran the simulation in my Project 2 Linux kernel in a Debian VM. A small ten-patient run completed with every patient treated exactly once. I also ran two 300-patient simulations using the same admission desks, doctors and waiting-room capacity, with re-triage disabled and enabled respectively.
+I ran the simulation in my modified Linux kernel in a Debian VM. A small ten-patient run completed with every patient treated exactly once. I also ran two 300-patient simulations using the same admission desks, doctors and waiting-room capacity, with re-triage disabled and enabled respectively.
 
 ### Average waiting time by original priority
 
 | ESI group | Without re-triage | With re-triage |
 | --- | ---: | ---: |
-| 1 | 0.7 | 0.9 |
-| 2 | 1.7 | 4.1 |
-| 3 | 2.4 | 18.2 |
-| 4 | 6.6 | 28.9 |
-| 5 | 80.4 | 39.6 |
+| 1 | 0.8 | 1.0 |
+| 2 | 1.8 | 6.2 |
+| 3 | 2.4 | 17.8 |
+| 4 | 6.5 | 28.3 |
+| 5 | 80.4 | 38.5 |
 
-Waiting time is measured in subsequent patient admissions, not minutes. In these runs, ESI 5 average waiting time fell by approximately **50.7%**, and its longest wait fell from 107 to 43 admissions (**59.8% lower**). Both runs treated all 300 patients exactly once; the enabled run recorded 458 promotion events. The result illustrates a fairness trade-off rather than a general reduction in waiting time for every priority group. Thread scheduling may change the exact results between runs.
+Waiting time is measured in subsequent patient admissions, not minutes. In these runs, ESI 5 average waiting time fell by approximately **52.1%**, and its longest wait fell from 109 to 43 admissions (**60.6% lower**). Both runs treated all 300 patients exactly once; the enabled run recorded 448 promotion events. The result illustrates a fairness trade-off rather than a general reduction in waiting time for every priority group. Thread scheduling may change the exact results between runs.
 
 ### Kernel validation
 
@@ -69,7 +69,15 @@ Waiting time is measured in subsequent patient admissions, not minutes. In these
 | Invalid user-space pointers and message integrity | 12 passed, 0 failed |
 | Mailbox priority and FIFO message ordering | 14 passed, 0 failed |
 
-*Screen recording to be added.*
+**[Watch the 31-second kernel mailbox and hospital simulation demonstration](./kernel-mailbox-demo.mp4)**
+
+| Time | What the recording verifies |
+| --- | --- |
+| 0:00–0:10 | Kernel memory safety and ordered mailbox retrieval: 26 checks passed across two test programs. |
+| 0:10–0:21 | The user-space simulation uses the kernel mailbox system to coordinate concurrent patient processing. |
+| 0:21–0:31 | Two comparable 300-patient runs demonstrate the effect of enabling starvation prevention. |
+
+The table above reports the two runs shown in this recording.
 
 ## 5. What I would do differently
 
