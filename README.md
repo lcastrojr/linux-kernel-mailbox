@@ -1,2 +1,91 @@
-# linux-kernel-mailbox
-A Linux kernel mailbox system exploring interprocess communication, custom system calls, and message management through a hospital emergency room simulation.
+# Linux Kernel Mailbox — Hospital ER Simulation
+
+I built a kernel-backed message mailbox system in C for CMSC 421 (Operating Systems) at UMBC, then used it to support a multithreaded emergency-room simulation. The project helped me explore how user-space programs communicate with the kernel, how shared resources are managed, and how scheduling policies affect fairness.
+
+**Environment:** C · Linux 5.15 · POSIX threads · Debian · QEMU · Git
+
+## 1. What I built
+
+The project has two parts: custom kernel system calls for managing mailboxes and messages, and a user-space simulation that uses mailboxes as priority queues. Admission desk threads produce simulated patients, doctor threads consume them, and an aging policy (re-triage) increases the priority of patients who have waited for a long time. The simulation is an operating systems exercise, not a clinical decision-making system.
+
+## 2. Architecture and design
+
+```mermaid
+flowchart TB
+    subgraph U["User space"]
+        A["Admission desk threads (producers)"]
+        H["Hospital coordination: mutex and condition variables"]
+        D["Doctor threads (consumers)"]
+        A --> H
+        H --> D
+    end
+    subgraph K["Kernel space"]
+        S["Custom mailbox system calls"]
+        M["Priority-ordered mailboxes"]
+        Q["FIFO message queues"]
+        S <--> M
+        M <--> Q
+    end
+    H <-->|"Mailbox operations through system calls"| S
+```
+
+*Conceptual architecture: user-space threads coordinate access to a bounded waiting room while custom system calls provide access to kernel-resident mailbox data.*
+
+- **Kernel data structures:** Messages are organized within mailboxes, with FIFO ordering inside a mailbox and priority ordering across nonempty mailboxes. The kernel must manage the lifetime of these data structures and their dynamically allocated memory.
+- **User/kernel boundary:** System calls provide a controlled interface to mailbox operations. User-provided memory addresses must be handled carefully when transferring data.
+- **Producer-consumer synchronization:** A mutex protects shared waiting-room state, while condition variables let admission desks wait when the room is full and doctors wait when no patients are available (until all work is finished).
+- **Scheduling:** Re-triage applies an aging policy to improve fairness for lower-priority simulated patients.
+
+## 3. My biggest challenge: understanding kernel data structures
+
+Of everything I worked on in this project, the hardest part for me to wrap my head around was the relationship between the mailboxes, the individual messages, and the pointers connecting them. It is a concept I am still working to understand more deeply. I had to think about more than just getting a message from one place to another: I needed to understand where the data lived, how its order was maintained, and what happened to memory when a message or mailbox was removed.
+
+The important distinction was between two levels of ordering. Within a mailbox, the oldest message comes out first. Across nonempty mailboxes, the mailbox with the lowest ID takes priority. Understanding that separation helped me connect the kernel's data structures to the priority queues used by the hospital simulation.
+
+When I revisited the project, I ran the message-ordering tests. All 14 checks passed, including mixed mailbox creation order, FIFO retrieval and preservation of message contents. I also ran 12 invalid-pointer checks; all passed, including tests that confirmed a failed retrieval did not destroy an existing message. Seeing the tests pass helped me connect the abstract ideas of pointers, memory safety and ordering to actual behavior.
+
+The other major challenges were coordinating the producer and consumer threads, understanding the system-call boundary, and addressing starvation. The re-triage experiment made the scheduling trade-off especially clear: promoting lower-priority patients reduces their waiting time, but increases competition in other queues.
+
+## 4. Demonstration and validation
+
+I ran the simulation in my Project 2 Linux kernel in a Debian VM. A small ten-patient run completed with every patient treated exactly once. I also ran two 300-patient simulations using the same admission desks, doctors and waiting-room capacity, with re-triage disabled and enabled respectively.
+
+### Average waiting time by original priority
+
+| ESI group | Without re-triage | With re-triage |
+| --- | ---: | ---: |
+| 1 | 0.7 | 0.9 |
+| 2 | 1.7 | 4.1 |
+| 3 | 2.4 | 18.2 |
+| 4 | 6.6 | 28.9 |
+| 5 | 80.4 | 39.6 |
+
+Waiting time is measured in subsequent patient admissions, not minutes. In these runs, ESI 5 average waiting time fell by approximately **50.7%**, and its longest wait fell from 107 to 43 admissions (**59.8% lower**). Both runs treated all 300 patients exactly once; the enabled run recorded 458 promotion events. The result illustrates a fairness trade-off rather than a general reduction in waiting time for every priority group. Thread scheduling may change the exact results between runs.
+
+### Kernel validation
+
+| Area | Result |
+| --- | --- |
+| Invalid user-space pointers and message integrity | 12 passed, 0 failed |
+| Mailbox priority and FIFO message ordering | 14 passed, 0 failed |
+
+*Screen recording to be added.*
+
+## 5. What I would do differently
+
+*Personal reflection to be added.*
+
+## 6. Technical skills
+
+- C programming and kernel data structures
+- Custom Linux system calls and user/kernel communication
+- Dynamic memory management and user-space pointer validation
+- POSIX threads, mutexes and condition variables
+- Bounded-buffer producer-consumer synchronization
+- Priority queues, FIFO ordering and starvation prevention
+- Software testing and performance trade-off analysis
+- Debian, QEMU and Git
+
+---
+
+Complete source code is maintained in a private academic repository. Private review may be arranged upon request, subject to course policy.
